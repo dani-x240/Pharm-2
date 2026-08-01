@@ -24,6 +24,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
       - name: Regenerate Windows build files
         run: flutter create --platforms=windows .
 
@@ -33,20 +36,13 @@ jobs:
       - name: Compile Windows application
         run: flutter build windows --release
 
-      - name: Package release files
+      - name: Build installer
         shell: pwsh
         run: |
-          $releaseDir = "build/windows/x64/runner/Release"
-          $zipPath = "Pharm-2-Windows-Release.zip"
-
-          if (Test-Path $zipPath) {
-            Remove-Item $zipPath
-          }
-
-          Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "windows\installer.iss"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v5
         with:
-          name: Pharm-2-Windows-Release
-          path: Pharm-2-Windows-Release.zip
+          name: Pharm-2-Windows-Installer
+          path: build/windows/installer/Release/Pharm-Setup.exe
