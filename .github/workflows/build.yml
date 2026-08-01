@@ -17,6 +17,10 @@ jobs:
       with:
         channel: 'stable'
 
+    # This step fixes the missing CMake files automatically
+    - name: Regenerate Windows Build Files
+      run: flutter create --platforms=windows .
+
     - name: Fetch project dependencies
       run: flutter pub get
 
