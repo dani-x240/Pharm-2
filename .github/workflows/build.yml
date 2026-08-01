@@ -1,34 +1,49 @@
 name: Build Windows EXE
 
 on:
+  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
+    paths:
+      - lib/**
+      - windows/**
+      - pubspec.yaml
+      - .github/workflows/build.yml
 
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
 
     steps:
-    - name: Checkout repository code
-      uses: actions/checkout@v4
+      - name: Checkout repository code
+        uses: actions/checkout@v5
 
-    - name: Install Flutter SDK
-      uses: subosito/flutter-action@v2
-      with:
-        channel: 'stable'
+      - name: Install Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
 
-    - name: Regenerate Windows Build Files
-      run: flutter create --platforms=windows .
+      - name: Fetch project dependencies
+        run: flutter pub get
 
-    - name: Fetch project dependencies
-      run: flutter pub get
+      - name: Compile Windows application
+        run: flutter build windows --release
 
-    # Ensure this step is present and spelled correctly
-    - name: Compile Windows Application
-      run: flutter build windows --release
+      - name: Package release files
+        shell: pwsh
+        run: |
+          $releaseDir = "build/windows/x64/runner/Release"
+          $zipPath = "Pharm-2-Windows-Release.zip"
 
-    - name: Package and Upload EXE Files
-      uses: actions/upload-artifact@v4
-      with:
-        name: Pharm-2-Windows-App
-        path: build/windows/x64/Release/Runner/
+          if (Test-Path $zipPath) {
+            Remove-Item $zipPath
+          }
+
+          Compress-Archive -Path "$releaseDir\*" -DestinationPath $zipPath
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: Pharm-2-Windows-Release
+          path: Pharm-2-Windows-Release.zip
